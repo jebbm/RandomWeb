@@ -26,9 +26,9 @@ Friday,Close-Grip Dumbbell Press,reps,12,3,60,60,10,2.5,15-25 lbs each - use low
 Friday,Reverse Flyes,reps,15,3,60,60,10,2.5,5-10 lbs each - light and slow,images/Picture9.jpg
 Friday,Single-Leg Romanian Deadlift,reps,24,3,60,30,10,2.5,5-15 lbs each alternate legs,https://www.nuffieldhealth.com/local/f2/ef/43ebcdbd4ca4bfbd97211c55fd2f/single-leg-deadlift.jpg
 Friday,Standing Shoulder Shrugs - Light DB,reps,10,2,20,30,10,3,PT: 10-15 lbs each - slow shrug - no overhead,https://bod-blog-assets.prod.cd.beachbodyondemand.com/bod-blog/wp-content/uploads/2017/05/10124723/trap-exercises-600-shrugs.jpg
-Tuesday;Thursday;Saturday,Cycle Warm-up,reps,30,1,0,0,210,1.2,Warm-up flat 50 RPM,
-Tuesday;Thursday;Saturday,Cycle Climb 1,reps,30,1,0,0,300,1,Grade 4% 60 RPM,
-Tuesday;Thursday;Saturday,Cycle Tempo,reps,30,1,0,0,300,0.857,Flat 70 RPM,
-Tuesday;Thursday;Saturday,Cycle Climb 2,reps,30,1,0,0,300,1.091,Grade 7% 55 RPM,
-Tuesday;Thursday;Saturday,Cycle Climb 3,reps,30,1,0,0,240,1.2,Grade 9% 50 RPM,
-Tuesday;Thursday;Saturday,Cycle Cool-down,time,300,1,0,0,0,3,Cool down flat 40 RPM,
+Tuesday;Thursday;Saturday,Cycle Warm-up,time,210,1,10,0,10,3,Warm-up flat 50 RPM,
+Tuesday;Thursday;Saturday,Cycle Climb 1,time,300,1,5,0,10,3,Grade 4% 60 RPM,
+Tuesday;Thursday;Saturday,Cycle Tempo,time,300,1,5,0,10,3,Flat 70 RPM,
+Tuesday;Thursday;Saturday,Cycle Climb 2,time,300,1,5,0,10,3,Grade 7% 55 RPM,
+Tuesday;Thursday;Saturday,Cycle Climb 3,time,240,1,5,0,10,3,Grade 9% 50 RPM,
+Tuesday;Thursday;Saturday,Cycle Cool-down,time,300,1,5,0,10,3,Cool down flat 40 RPM,
