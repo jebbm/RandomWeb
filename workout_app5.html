@@ -1,0 +1,1509 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>CSV Workout Engine + KICKR</title>
+    <style>
+        :root {
+            --bg-color: #0f172a;
+            --card-bg: #1e293b;
+            --accent-prep: #f59e0b;
+            --accent-work: #10b981;
+            --accent-rest: #3b82f6;
+            --accent-finish: #8b5cf6;
+            --text-main: #f8fafc;
+            --text-sub: #94a3b8;
+            --border-color: #334155;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 500px;
+            background: var(--card-bg);
+            border-radius: 20px;
+            border: 1px solid var(--border-color);
+            padding: 24px;
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.5);
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        h1, h2 {
+            text-align: center;
+            font-weight: 700;
+        }
+
+        .subtitle {
+            text-align: center;
+            color: var(--text-sub);
+            font-size: 0.9rem;
+        }
+
+        .screen {
+            display: none;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        .screen.active {
+            display: flex;
+        }
+
+        .control-group {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        label {
+            font-size: 0.85rem;
+            color: var(--text-sub);
+            font-weight: 600;
+        }
+
+        select {
+            width: 100%;
+            padding: 12px;
+            background: #0f172a;
+            color: #e2e8f0;
+            border: 1px solid var(--border-color);
+            border-radius: 10px;
+            font-size: 1rem;
+            outline: none;
+        }
+
+        textarea {
+            width: 100%;
+            height: 180px;
+            background: #0f172a;
+            color: #e2e8f0;
+            border: 1px solid var(--border-color);
+            border-radius: 10px;
+            padding: 12px;
+            font-family: monospace;
+            font-size: 0.82rem;
+            resize: vertical;
+        }
+
+        .btn {
+            background: #2563eb;
+            color: white;
+            border: none;
+            padding: 16px;
+            border-radius: 12px;
+            font-size: 1.1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            text-align: center;
+            user-select: none;
+        }
+
+        .btn:active {
+            transform: scale(0.98);
+            opacity: 0.9;
+        }
+
+        .btn-secondary {
+            background: #334155;
+            color: #f8fafc;
+        }
+
+        .btn-danger {
+            background: #ef4444;
+        }
+
+        .progress-bar-container {
+            width: 100%;
+            height: 8px;
+            background: #334155;
+            border-radius: 4px;
+            overflow: hidden;
+        }
+
+        .progress-bar {
+            height: 100%;
+            width: 0%;
+            background: var(--accent-work);
+            transition: width 0.3s linear;
+        }
+
+        .time-remaining-banner {
+            text-align: center;
+            font-size: 0.85rem;
+            font-weight: 600;
+            color: var(--text-sub);
+            margin-top: -8px;
+        }
+
+        .phase-badge {
+            align-self: center;
+            padding: 6px 16px;
+            border-radius: 20px;
+            font-weight: 800;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+            font-size: 0.85rem;
+            background: var(--accent-prep);
+            color: #000;
+        }
+
+        .image-container {
+            width: 100%;
+            height: 180px;
+            border-radius: 12px;
+            background: #0f172a;
+            overflow: hidden;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border: 1px solid var(--border-color);
+        }
+
+        .image-container img {
+            width: 100%;
+            height: 100%;
+            object-fit: contain; /* Scaled to ensure full visibility without clipping */
+        }
+
+        .image-placeholder {
+            color: var(--text-sub);
+            font-size: 0.9rem;
+            text-align: center;
+            padding: 10px;
+        }
+
+        .exercise-title {
+            font-size: 1.6rem;
+            text-align: center;
+        }
+
+        .sets-info {
+            text-align: center;
+            color: var(--text-sub);
+            font-size: 1rem;
+            font-weight: 600;
+        }
+
+        .notes-box {
+            background: rgba(245, 158, 11, 0.1);
+            border: 1px solid rgba(245, 158, 11, 0.3);
+            border-radius: 10px;
+            padding: 10px 14px;
+            color: #fde047;
+            font-size: 0.9rem;
+            text-align: center;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+        }
+
+        .timer-display {
+            font-size: 4rem;
+            font-weight: 900;
+            text-align: center;
+            line-height: 1;
+            margin: 10px 0;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .timer-subtext {
+            text-align: center;
+            color: var(--text-sub);
+            font-size: 0.9rem;
+        }
+
+        .cadence-control-box {
+            display: none;
+            align-items: center;
+            justify-content: space-between;
+            background: #0f172a;
+            padding: 8px 16px;
+            border-radius: 10px;
+            border: 1px solid var(--border-color);
+            margin-top: -6px;
+        }
+
+        .cadence-btn {
+            background: #334155;
+            color: #f8fafc;
+            border: none;
+            width: 44px;
+            height: 36px;
+            border-radius: 8px;
+            font-size: 1.2rem;
+            font-weight: bold;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .cadence-btn:active {
+            background: #475569;
+        }
+
+        .cadence-label {
+            font-size: 0.9rem;
+            color: var(--text-sub);
+            font-weight: 600;
+        }
+
+        .controls-grid {
+            display: grid;
+            grid-template-columns: 1fr 2fr 1fr;
+            gap: 10px;
+        }
+
+        .next-preview {
+            background: #0f172a;
+            padding: 12px;
+            border-radius: 10px;
+            font-size: 0.85rem;
+            color: var(--text-sub);
+            text-align: center;
+            border: 1px dashed var(--border-color);
+        }
+
+        .stats-box {
+            background: #0f172a;
+            border-radius: 12px;
+            padding: 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .stat-row {
+            display: flex;
+            justify-content: space-between;
+            font-size: 1rem;
+        }
+
+        .stat-value {
+            font-weight: 700;
+            color: var(--accent-work);
+        }
+
+        .status-msg {
+            font-size: 0.75rem;
+            color: var(--accent-work);
+            text-align: center;
+        }
+    </style>
+
+        .kickr-panel { display: none; margin: 8px auto; max-width: 640px;
+            background: #101418; border: 1px solid #2b3644; border-radius: 14px;
+            color: #e8eef4; padding: 10px 14px; font-family: inherit; }
+        .kickr-panel.on { display: block; }
+        .kickr-row { display: flex; justify-content: space-around; align-items: baseline; }
+        .kickr-cell { text-align: center; min-width: 70px; }
+        .kickr-num { font-size: 2em; font-weight: 700; line-height: 1.05; }
+        .kickr-lab { font-size: 0.72em; letter-spacing: 0.12em; color: #9fb2c3; }
+        .kickr-sub { font-size: 0.8em; color: #9fb2c3; }
+        .kickr-dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%;
+            background: #666; vertical-align: middle; margin-right: 6px; }
+        .kickr-dot.live { background: #35c759; }
+        .kickr-dot.err { background: #e5484d; }
+        .kickr-release { background: #22303e; color: #cfe0ee; border: 1px solid #35506b;
+            border-radius: 8px; padding: 4px 10px; font-size: 0.8em; cursor: pointer; }
+</head>
+<body>
+
+<div class="container">
+    <!-- SETUP SCREEN -->
+    <div id="setup-screen" class="screen active">
+        <h1>Workout Setup</h1>
+        <p class="subtitle">Edit or review your CSV workout routine</p>
+        
+        <div class="control-group">
+            <label for="day-select">Select Day of Week:</label>
+            <select id="day-select">
+                <option value="Monday">Monday</option>
+                <option value="Tuesday">Tuesday</option>
+                <option value="Wednesday">Wednesday</option>
+                <option value="Thursday">Thursday</option>
+                <option value="Friday">Friday</option>
+                <option value="Saturday">Saturday</option>
+                <option value="Sunday">Sunday</option>
+            </select>
+        </div>
+
+        <div class="control-group">
+            <label for="audio-mode">Audio prompts:</label>
+            <select id="audio-mode">
+                <option value="voice">Voice &mdash; spoken prompts (plays over a movie)</option>
+                <option value="tones">Tones &mdash; short beeps</option>
+                <option value="silent">Movie mode &mdash; visual only, no sound</option>
+            </select>
+            <div style="font-size:0.85rem; color: var(--text-sub);">Voice uses pre-recorded clips played through the app's audio, not the system voice &mdash; that's what lets it play over a movie on visionOS 27. Tones are the most reliable if Voice ever goes quiet.</div>
+            <button class="btn btn-secondary" style="padding:10px; font-size:0.9rem;" onclick="testAudio()">Test audio with your movie playing</button>
+            <div id="audio-test-status" class="status-msg"></div>
+        </div>
+
+        <div class="control-group">
+            <label for="csv-input">Routine CSV:</label>
+            <textarea id="csv-input"></textarea>
+            <div id="status-msg" class="status-msg">Loading CSV from server...</div>
+        </div>
+
+        <button class="btn" onclick="startWorkout()">🚀 Start Workout</button>
+        <button class="btn btn-secondary" onclick="reloadHostedCSV()">🔄 Reload Hosted CSV</button>
+    </div>
+
+    <!-- WORKOUT SCREEN -->
+    <div id="workout-screen" class="screen">
+        <div class="progress-bar-container">
+            <div id="overall-progress" class="progress-bar"></div>
+        </div>
+
+        <div id="time-remaining-banner" class="time-remaining-banner">Est. Time Remaining: --:--</div>
+        <div id="kickr-panel" class="kickr-panel">
+            <div class="kickr-row">
+                <div class="kickr-cell"><div class="kickr-num" id="k-power">--</div><div class="kickr-lab">WATTS</div></div>
+                <div class="kickr-cell"><div class="kickr-num" id="k-cadence">--</div><div class="kickr-lab">RPM <span id="k-cadence-target" class="kickr-sub"></span></div></div>
+                <div class="kickr-cell"><div class="kickr-num" id="k-gear">--</div><div class="kickr-lab">GEAR F x R</div></div>
+                <div class="kickr-cell"><div class="kickr-num" id="k-grade">--</div><div class="kickr-lab">GRADE %</div></div>
+            </div>
+            <div class="kickr-row" style="margin-top:6px;">
+                <div class="kickr-sub"><span id="k-dot" class="kickr-dot"></span><span id="k-status">KICKR: not connected</span></div>
+                <button class="kickr-release" onclick="kickrRelease()">Release bike</button>
+            </div>
+        </div>
+
+
+        <div id="phase-badge" class="phase-badge">GET READY</div>
+
+        <div class="image-container">
+            <img id="exercise-img" src="" alt="Exercise" style="display:none;">
+            <div id="image-placeholder" class="image-placeholder">No Image Available</div>
+        </div>
+
+        <div>
+            <h2 id="exercise-title" class="exercise-title">Pushups</h2>
+            <div id="sets-info" class="sets-info">Set 1 of 3</div>
+        </div>
+
+        <div id="notes-box" class="notes-box" style="display: none;">
+            💡 <span id="notes-text"></span>
+        </div>
+
+        <div>
+            <div id="main-display" class="timer-display">00:00</div>
+            <div id="sub-display" class="timer-subtext">seconds remaining</div>
+        </div>
+
+        <!-- Cadence Controls (+ / -) -->
+        <div id="cadence-control-box" class="cadence-control-box">
+            <button class="cadence-btn" onclick="adjustCadence(-0.5)">−</button>
+            <span id="cadence-label" class="cadence-label">Cadence: 3s / rep</span>
+            <button class="cadence-btn" onclick="adjustCadence(0.5)">+</button>
+        </div>
+
+        <div class="controls-grid">
+            <button class="btn btn-secondary" onclick="previousStep()">⏮</button>
+            <button id="pause-btn" class="btn" onclick="togglePause()">⏸ Pause</button>
+            <button class="btn btn-secondary" onclick="nextStep()">⏭</button>
+        </div>
+
+        <div id="next-preview" class="next-preview">Next: Rest</div>
+
+        <button class="btn btn-danger" style="padding: 10px; font-size: 0.9rem;" onclick="exitWorkout()">Quit Workout</button>
+    </div>
+
+    <!-- SUMMARY SCREEN -->
+    <div id="summary-screen" class="screen">
+        <h1>🎉 Workout Complete!</h1>
+        <p class="subtitle">Great job pushing through!</p>
+
+        <div class="stats-box">
+            <div class="stat-row">
+                <span>Total Time:</span>
+                <span id="stat-time" class="stat-value">00:00</span>
+            </div>
+            <div class="stat-row">
+                <span>Exercises Completed:</span>
+                <span id="stat-exercises" class="stat-value">0</span>
+            </div>
+            <div class="stat-row">
+                <span>Sets Completed:</span>
+                <span id="stat-sets" class="stat-value">0</span>
+            </div>
+        </div>
+
+        <button class="btn" onclick="showSetup()">Back to Main Menu</button>
+    </div>
+</div>
+
+<script>
+const HOSTED_CSV_PATH = 'https://jebbm.github.io/RandomWeb/workout.csv';
+
+const DEFAULT_FALLBACK_CSV = `day,name,type,target,sets,prep_time,rest_between_sets,rest_after_exercise,rep_cadence,notes,image_url
+Monday,Dumbbell Bench Press (floor),reps,12,3,10,60,90,3,25-35 lbs each,images/bench_press.jpg
+Monday,Dumbbell Flyes (floor),reps,12,3,10,60,90,3,15-20 lbs each,images/flyes.jpg
+Monday,Push-ups,reps,15,3,10,60,90,3,Bodyweight,images/pushups.jpg
+Monday,Overhead Tricep Extension,reps,12,3,10,60,90,3,25-35 lbs (single DB),images/tricep_ext.jpg
+Monday,Tricep Kickbacks,reps,15,3,10,60,90,3,10-15 lbs each,images/kickbacks.jpg
+Monday,Close-Grip Dumbbell Press,reps,12,3,10,60,90,3,20-30 lbs each,images/close_press.jpg
+Wednesday,Single-Arm Dumbbell Rows,reps,12,3,10,60,90,3,30-40 lbs (each side),images/single_row.jpg
+Wednesday,Bent-Over Dumbbell Rows,reps,12,3,10,60,90,3,30-40 lbs each,images/bent_row.jpg
+Wednesday,Reverse Flyes,reps,15,3,10,60,90,3,10-15 lbs each,images/reverse_flyes.jpg
+Wednesday,Dumbbell Curls,reps,12,3,10,60,90,3,20-30 lbs each,images/curls.jpg
+Wednesday,Hammer Curls,reps,12,3,10,60,90,3,20-30 lbs each,images/hammer_curls.jpg
+Wednesday,Concentration Curls,reps,15,3,10,60,90,3,15-25 lbs,images/concentration_curls.jpg
+Friday,Dumbbell Shoulder Press,reps,12,3,10,60,90,3,20-30 lbs each,images/shoulder_press.jpg
+Friday,Lateral Raises,reps,15,3,10,60,90,3,10-15 lbs each,images/lateral_raises.jpg
+Friday,Front Raises,reps,15,3,10,60,90,3,10-15 lbs each,images/front_raises.jpg
+Friday,Dumbbell Curls (alternate grip),reps,12,3,10,60,90,3,20-30 lbs each,images/alt_curls.jpg
+Friday,Overhead Tricep Extension,reps,12,3,10,60,90,3,25-35 lbs (single DB),images/tricep_ext.jpg
+Friday,Dumbbell Skull Crushers,reps,12,3,10,60,90,3,15-25 lbs each,images/skull_crushers.jpg`;
+
+let workoutData = [];
+let currentExIndex = 0;
+let currentSetIndex = 1;
+let currentPhase = 'PREP';
+let timer = null;
+let secondsLeft = 0;
+let currentRep = 0;
+let cadenceTimerCount = 0;
+let isPaused = false;
+let totalWorkoutSeconds = 0;
+let workoutTimer = null;
+let wakeLock = null;
+let lastSpokenSecond = -1;
+let audioCtx = null;
+let lastTickTime = 0;
+let audioKeepAliveTimer = null;
+// Audio modes: 'voice' = pre-recorded voice clips played through the
+// AudioContext (the media path, so they can play over a movie on
+// visionOS 27 - system speechSynthesis cannot, it pauses other audio
+// or goes silent when another app is playing); 'tones' = short beeps;
+// 'silent' = Movie mode, visual prompts only.
+let audioMode = 'voice';
+try {
+    const savedMode = localStorage.getItem('workoutAudioMode');
+    if (savedMode === 'voice' || savedMode === 'tones' || savedMode === 'silent') audioMode = savedMode;
+    else if (localStorage.getItem('workoutMovieMode') === '1') audioMode = 'silent';
+} catch (err) {}
+let voiceClips = null; // slug -> AudioBuffer, decoded on first Voice use
+let voiceClipsLoading = null;
+let voicePlayToken = 0;
+let currentVoiceSource = null;
+
+const daysOfWeek = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+const todayName = daysOfWeek[new Date().getDay()];
+document.getElementById('day-select').value = todayName;
+
+window.addEventListener('DOMContentLoaded', () => {
+    reloadHostedCSV();
+    const am = document.getElementById('audio-mode');
+    if (am) {
+        am.value = audioMode;
+        am.addEventListener('change', () => {
+            audioMode = am.value;
+            try { localStorage.setItem('workoutAudioMode', audioMode); } catch (err) {}
+            if (audioMode === 'voice') { initAmbientAudio(); loadVoiceClips(); }
+        });
+    }
+});
+
+async function reloadHostedCSV() {
+    const statusMsg = document.getElementById('status-msg');
+    statusMsg.innerText = "Fetching latest CSV from server...";
+    statusMsg.style.color = "var(--accent-prep)";
+
+    try {
+        const response = await fetch(HOSTED_CSV_PATH + '?cacheBust=' + Date.now());
+        if (!response.ok) throw new Error("File not found on server");
+        
+        const csvText = await response.text();
+        document.getElementById('csv-input').value = csvText;
+        statusMsg.innerText = "Loaded latest CSV from server.";
+        statusMsg.style.color = "var(--accent-work)";
+    } catch (err) {
+        console.warn("Could not fetch hosted CSV, using fallback:", err);
+        document.getElementById('csv-input').value = DEFAULT_FALLBACK_CSV;
+        statusMsg.innerText = "Loaded fallback CSV (Hosted file not reached).";
+        statusMsg.style.color = "var(--text-sub)";
+    }
+}
+
+// Web Audio API & AudioSession Setup for visionOS.
+// Short workout beeps are transient notification audio, NOT continuous
+// playback: 'transient' plays over a movie instead of pausing it,
+// while 'playback' pauses other audio and 'ambient' is for continuous
+// mixable music. visionOS 27 enforces that distinction, so set it
+// before every beep, not just once at startup - the movie app taking
+// focus can reset the session in between.
+function setTransientSession() {
+    if ('audioSession' in navigator) {
+        try {
+            navigator.audioSession.type = 'transient';
+        } catch (err) {
+            console.warn('Unable to set audioSession type:', err);
+        }
+    }
+}
+
+function initAmbientAudio() {
+    setTransientSession();
+
+    if (!audioCtx) {
+        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+        if (AudioContextClass) {
+            audioCtx = new AudioContextClass();
+        }
+    }
+
+    if (audioCtx && audioCtx.state === 'suspended') {
+        audioCtx.resume();
+    }
+}
+
+// 1. Cadence Metronome Tick (rep counts & countdowns)
+function playCadenceBeep() {
+    if (!audioCtx) return;
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(880, audioCtx.currentTime); // 880Hz A5
+
+    gain.gain.setValueAtTime(0.3, audioCtx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.08);
+
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+
+    osc.start(audioCtx.currentTime);
+    osc.stop(audioCtx.currentTime + 0.08);
+}
+
+// 2. High Upward Arpeggio (Work Phase / Resume)
+function playWorkChime() {
+    if (!audioCtx) return;
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+
+    const now = audioCtx.currentTime;
+    [523.25, 659.25, 783.99].forEach((freq, i) => { // C5 -> E5 -> G5
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq, now + (i * 0.08));
+
+        gain.gain.setValueAtTime(0.25, now + (i * 0.08));
+        gain.gain.exponentialRampToValueAtTime(0.001, now + (i * 0.08) + 0.15);
+
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+
+        osc.start(now + (i * 0.08));
+        osc.stop(now + (i * 0.08) + 0.15);
+    });
+}
+
+// 3. Descending Tone (Rest Phase / Pause)
+function playRestChime() {
+    if (!audioCtx) return;
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+
+    const now = audioCtx.currentTime;
+    [659.25, 523.25].forEach((freq, i) => { // E5 -> C5
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq, now + (i * 0.1));
+
+        gain.gain.setValueAtTime(0.25, now + (i * 0.1));
+        gain.gain.exponentialRampToValueAtTime(0.001, now + (i * 0.1) + 0.2);
+
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+
+        osc.start(now + (i * 0.1));
+        osc.stop(now + (i * 0.1) + 0.2);
+    });
+}
+
+// 4. Victory Arpeggio (Workout Complete)
+function playFinishFanfare() {
+    if (!audioCtx) return;
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+
+    const now = audioCtx.currentTime;
+    [523.25, 659.25, 783.99, 1046.50].forEach((freq, i) => { // C5 -> E5 -> G5 -> C6
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(freq, now + (i * 0.12));
+
+        gain.gain.setValueAtTime(0.3, now + (i * 0.12));
+        gain.gain.exponentialRampToValueAtTime(0.001, now + (i * 0.12) + 0.3);
+
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+
+        osc.start(now + (i * 0.12));
+        osc.stop(now + (i * 0.12) + 0.3);
+    });
+}
+
+// --- Voice prompts: pre-recorded clips through the AudioContext ---
+// System speechSynthesis is routed as system speech on visionOS 27:
+// it pauses a movie, or goes silent while a movie plays. Playing voice
+// audio bytes through audioCtx.destination is the media path, the same
+// one the beeps already use, so it can play over a movie. Clips live in
+// audio-clips.js (base64 MP3s, loaded lazily on first Voice use).
+const EXERCISE_CLIP_SLUGS = {
+    "Upper Trapezius Stretch": "upper-trapezius-stretch",
+    "Sleeper Stretch": "sleeper-stretch",
+    "Ulnar Nerve Glide": "ulnar-nerve-glide",
+    "Shoulder External Rotation - Band": "external-rotation",
+    "Goblet Squat": "goblet-squat",
+    "Dumbbell Bench Press (floor)": "bench-press",
+    "Single-Arm Dumbbell Rows": "single-arm-rows",
+    "Dumbbell Romanian Deadlift": "romanian-deadlift",
+    "Standing Shoulder Flexion to 90 Degrees - Light DB": "flexion-90",
+    "Standing Shoulder Abduction Slides at Wall": "wall-slides",
+    "Dumbbell Reverse Lunge": "reverse-lunge",
+    "Dumbbell Flyes (floor)": "flyes",
+    "Bent-Over Dumbbell Rows": "bent-over-rows",
+    "Standing Dumbbell Calf Raises": "calf-raises",
+    "Shoulder Internal Rotation - Band": "internal-rotation",
+    "Prone Single-Arm Shoulder Y": "prone-y",
+    "Dumbbell Sumo Squat": "sumo-squat",
+    "Close-Grip Dumbbell Press": "close-grip-press",
+    "Reverse Flyes": "reverse-flyes",
+    "Single-Leg Romanian Deadlift": "single-leg-rdl",
+    "Standing Shoulder Shrugs - Light DB": "shrugs",
+    "Cycle Warm-up": "cycle-warmup",
+    "Cycle Climb 1": "cycle-climb-1",
+    "Cycle Tempo": "cycle-tempo",
+    "Cycle Climb 2": "cycle-climb-2",
+    "Cycle Climb 3": "cycle-climb-3",
+    "Cycle Cool-down": "cycle-cooldown"
+};
+
+function exerciseClipSlug(name) {
+    if (!name) return null;
+    const lower = String(name).trim().toLowerCase();
+    for (const key in EXERCISE_CLIP_SLUGS) {
+        if (key.toLowerCase() === lower) return EXERCISE_CLIP_SLUGS[key];
+    }
+    return null;
+}
+
+function base64ToArrayBuffer(b64) {
+    const bin = atob(b64);
+    const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    return bytes.buffer;
+}
+
+function loadVoiceClips() {
+    if (voiceClips) return Promise.resolve(voiceClips);
+    if (voiceClipsLoading) return voiceClipsLoading;
+    voiceClipsLoading = (async () => {
+        try {
+            initAmbientAudio();
+            if (!window.WORKOUT_VOICE_CLIPS) {
+                await new Promise((resolve, reject) => {
+                    const script = document.createElement('script');
+                    script.src = 'https://jebbm.github.io/RandomWeb/audio-clips.js?cacheBust=' + Date.now();
+                    script.onload = resolve;
+                    script.onerror = () => reject(new Error('audio-clips.js failed to load'));
+                    document.head.appendChild(script);
+                });
+            }
+            const raw = window.WORKOUT_VOICE_CLIPS || {};
+            const decoded = {};
+            for (const slug in raw) {
+                try { decoded[slug] = await audioCtx.decodeAudioData(base64ToArrayBuffer(raw[slug])); }
+                catch (err) { console.warn('Could not decode voice clip:', slug, err); }
+            }
+            voiceClips = decoded;
+            return voiceClips;
+        } catch (err) {
+            console.warn('Voice clips unavailable, falling back:', err);
+            voiceClips = null;
+            return null;
+        } finally {
+            voiceClipsLoading = null;
+        }
+    })();
+    return voiceClipsLoading;
+}
+
+function stopVoicePlayback() {
+    voicePlayToken++;
+    if (currentVoiceSource) {
+        try { currentVoiceSource.stop(); } catch (err) {}
+        currentVoiceSource = null;
+    }
+    if ('speechSynthesis' in window) {
+        try { window.speechSynthesis.cancel(); } catch (err) {}
+    }
+}
+
+async function playVoiceClipSequence(slugs, token) {
+    for (const slug of slugs) {
+        if (token !== voicePlayToken) return false;
+        const buf = voiceClips && voiceClips[slug];
+        if (!buf) return false;
+        if (audioCtx && audioCtx.state === 'suspended') {
+            try { await audioCtx.resume(); } catch (err) {}
+        }
+        await new Promise((resolve) => {
+            const src = audioCtx.createBufferSource();
+            src.buffer = buf;
+            src.connect(audioCtx.destination);
+            currentVoiceSource = src;
+            src.onended = () => { if (currentVoiceSource === src) currentVoiceSource = null; resolve(); };
+            try { src.start(); } catch (err) { resolve(); }
+        });
+    }
+    return true;
+}
+
+// Parse a speak() phrase into voice-clip slugs. Returns null when the
+// phrase has no clip version, so the caller can fall back.
+async function speakVoiceClips(text, token) {
+    const clips = await loadVoiceClips();
+    if (!clips) return false;
+    const lower = String(text).trim().toLowerCase();
+    let slugs = null;
+    if (lower.startsWith('starting ')) {
+        const day = lower.split(' ')[1] || '';
+        slugs = ['starting-' + day];
+    } else if (lower.startsWith('get ready for ')) {
+        const slug = exerciseClipSlug(String(text).trim().slice('Get ready for '.length));
+        if (slug) slugs = ['get-ready-for', slug];
+    } else if (lower.startsWith('begin ')) {
+        const slug = exerciseClipSlug(String(text).trim().slice('Begin '.length));
+        if (slug) slugs = ['begin', slug];
+    } else if (lower.startsWith('set ')) {
+        const n = parseInt(lower.split(' ')[1], 10);
+        if (n >= 1 && n <= 3) slugs = ['set-' + n + '-begin'];
+    } else if (lower.startsWith('rest for ')) {
+        const secs = parseInt(lower.replace(/[^0-9]/g, ''), 10);
+        if (secs === 10 || secs === 30 || secs === 60) slugs = ['rest-' + secs];
+    } else if (lower.startsWith('rest. next is ')) {
+        const rest = String(text).trim().slice('Rest. Next is '.length);
+        if (rest.toLowerCase() === 'finish') slugs = ['rest-next-is', 'finish'];
+        else { const slug = exerciseClipSlug(rest); if (slug) slugs = ['rest-next-is', slug]; }
+    } else if (lower.includes('congratulations')) {
+        slugs = ['congrats'];
+    } else if (lower === 'paused') {
+        slugs = ['paused'];
+    } else if (lower === 'resuming') {
+        slugs = ['resuming'];
+    }
+    if (!slugs || slugs.some((s) => !clips[s])) return false;
+    return playVoiceClipSequence(slugs, token);
+}
+
+function speakSystemVoice(text) {
+    if (!('speechSynthesis' in window) || typeof SpeechSynthesisUtterance === 'undefined') return false;
+    try {
+        window.speechSynthesis.cancel();
+        const u = new SpeechSynthesisUtterance(String(text));
+        u.rate = 1;
+        window.speechSynthesis.speak(u);
+        return true;
+    } catch (err) {
+        console.warn('System voice failed:', err);
+        return false;
+    }
+}
+
+// Tones: the original chime mapping, used in Tones mode and as fallback.
+function speakTones(text) {
+    const strText = String(text).trim().toLowerCase();
+    if (strText.includes('congratulations') || strText.includes('complete')) {
+        playFinishFanfare();
+    } else if (strText.includes('begin') || strText.includes('set') || strText.includes('starting') || strText.includes('resuming')) {
+        playWorkChime();
+    } else if (strText.includes('rest') || strText.includes('get ready') || strText.includes('paused')) {
+        playRestChime();
+    } else {
+        playCadenceBeep();
+    }
+}
+
+function speak(text) {
+    if (audioMode === 'silent') return;
+    if (text === null || text === undefined) return;
+    const strText = String(text).trim();
+    if (strText === '') return;
+    setTransientSession();
+    // Rep counts and 3-2-1 countdowns: always a beep, even in Voice mode.
+    // Speaking every rep would talk over the movie constantly.
+    if (!isNaN(strText.toLowerCase())) {
+        playCadenceBeep();
+        return;
+    }
+    if (audioMode === 'voice') {
+        voicePlayToken++;
+        const token = voicePlayToken;
+        speakVoiceClips(strText, token).then((handled) => {
+            if (!handled && token === voicePlayToken) {
+                if (!speakSystemVoice(strText)) speakTones(strText);
+            }
+        });
+        return;
+    }
+    speakTones(strText);
+}
+
+async function testAudio() {
+    const status = document.getElementById('audio-test-status');
+    initAmbientAudio();
+    setTransientSession();
+    if (audioMode === 'silent') {
+        if (status) status.innerText = 'Movie mode is on: no sound, visual prompts only.';
+        return;
+    }
+    if (status) status.innerText = 'Playing sample... did your movie keep playing?';
+    if (audioMode === 'voice') {
+        voicePlayToken++;
+        const token = voicePlayToken;
+        const handled = await speakVoiceClips('Get ready for Goblet Squat', token);
+        if (handled && token === voicePlayToken) await speakVoiceClips('Begin Goblet Squat', token);
+        if (!handled) {
+            if (status) status.innerText = 'Voice clips did not load — try Tones, or reload the page.';
+            return;
+        }
+    } else {
+        playWorkChime();
+        setTimeout(() => playCadenceBeep(), 400);
+    }
+    if (status) status.innerText = 'Sample played. If the movie kept playing, Voice mode works for you.';
+}
+
+async function requestWakeLock() {
+    try {
+        if ('wakeLock' in navigator) {
+            wakeLock = await navigator.wakeLock.request('screen');
+        }
+    } catch (err) {
+        console.log("Wake Lock error:", err);
+    }
+}
+
+function releaseWakeLock() {
+    if (wakeLock) {
+        wakeLock.release();
+        wakeLock = null;
+    }
+}
+
+// Fix for audio stopping when switching apps: iOS Safari suspends the
+// AudioContext and releases the Wake Lock when the page is hidden, and
+// neither was ever re-acquired. Resume both when the page becomes
+// visible again, so prompts come back without reloading.
+async function resumeAudioOnReturn() {
+    if (document.visibilityState !== 'visible') return;
+    setTransientSession();
+    if (audioCtx && audioCtx.state === 'suspended') {
+        try { await audioCtx.resume(); } catch (err) { console.log('Audio resume error:', err); }
+    }
+    lastTickTime = Date.now();
+    if (wakeLock === null) {
+        requestWakeLock();
+    }
+}
+
+document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) {
+        resumeAudioOnReturn();
+        // Audible confirmation that audio is back, only mid-workout.
+        const ws = document.getElementById('workout-screen');
+        if (ws && ws.classList.contains('active')) playCadenceBeep();
+    }
+});
+window.addEventListener('pageshow', () => { resumeAudioOnReturn(); });
+
+function parseCSV(text, selectedDay) {
+    const lines = text.trim().split('\n').map(l => l.trim()).filter(l => l.length > 0);
+    if (lines.length < 2) return [];
+
+    const headers = lines[0].split(',').map(h => h.trim().toLowerCase());
+    const data = [];
+
+    for (let i = 1; i < lines.length; i++) {
+        const cols = lines[i].split(',').map(c => c.trim());
+        const row = {};
+        headers.forEach((h, idx) => {
+            row[h] = cols[idx] !== undefined ? cols[idx] : '';
+        });
+
+        const rowDay = row.day ? row.day.trim() : 'All';
+
+        const isMatchingDay = rowDay.toLowerCase() === 'all' || 
+                              rowDay.toLowerCase() === selectedDay.toLowerCase() ||
+                              rowDay.toLowerCase().split(';').includes(selectedDay.toLowerCase());
+
+        if (isMatchingDay) {
+            data.push({
+                day: rowDay,
+                name: row.name || 'Exercise',
+                type: row.type === 'time' ? 'time' : 'reps',
+                target: parseInt(row.target) || 10,
+                sets: parseInt(row.sets) || 1,
+                prep_time: parseFloat(row.prep_time) || 5,
+                rest_between_sets: parseFloat(row.rest_between_sets) || 30,
+                rest_after_exercise: parseFloat(row.rest_after_exercise) || 45,
+                rep_cadence: parseFloat(row.rep_cadence) || 3,
+                notes: row.notes || '',
+                image_url: row.image_url || ''
+            });
+        }
+    }
+    return data;
+}
+
+function showScreen(screenId) {
+    document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+    document.getElementById(screenId).classList.add('active');
+}
+
+function startWorkout() {
+    initAmbientAudio();
+    if (audioMode === 'voice') loadVoiceClips();
+
+    const csvContent = document.getElementById('csv-input').value;
+    const selectedDay = document.getElementById('day-select').value;
+    
+    workoutData = parseCSV(csvContent, selectedDay);
+
+    if (workoutData.length === 0) {
+        alert(`No exercises found for ${selectedDay}. Check your CSV day column.`);
+        return;
+    }
+
+    currentExIndex = 0;
+    currentSetIndex = 1;
+    totalWorkoutSeconds = 0;
+    isPaused = false;
+
+    speak(`Starting ${selectedDay} workout. Get ready.`);
+    requestWakeLock();
+    // Keep audio alive while visible: re-resume a suspended context and
+    // re-request a released wake lock every 5s.
+    clearInterval(audioKeepAliveTimer);
+    audioKeepAliveTimer = setInterval(() => {
+        if (document.hidden) return;
+        if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+        if (wakeLock === null) requestWakeLock();
+    }, 5000);
+
+    showScreen('workout-screen');
+
+    clearInterval(workoutTimer);
+    workoutTimer = setInterval(() => {
+        if (!isPaused) totalWorkoutSeconds++;
+    }, 1000);
+
+    setupPhase('PREP');
+}
+
+function exitWorkout() {
+    stopVoicePlayback();
+    clearInterval(timer);
+    clearInterval(workoutTimer);
+    clearInterval(audioKeepAliveTimer);
+    releaseWakeLock();
+    showSetup();
+}
+
+function showSetup() {
+    showScreen('setup-screen');
+}
+
+function adjustCadence(delta) {
+    const ex = workoutData[currentExIndex];
+    if (!ex || ex.type !== 'reps') return;
+
+    ex.rep_cadence = Math.max(0.5, Math.round(((ex.rep_cadence || 3) + delta) * 10) / 10);
+    updateCadenceUI();
+    updateTimeRemainingDisplay();
+}
+
+function updateCadenceUI() {
+    const ex = workoutData[currentExIndex];
+    const cadenceBox = document.getElementById('cadence-control-box');
+    
+    if (currentPhase === 'WORK' && ex.type === 'reps') {
+        cadenceBox.style.display = 'flex';
+        const formattedCadence = Number(ex.rep_cadence.toFixed(1));
+        document.getElementById('cadence-label').innerText = `Cadence: ${formattedCadence}s / rep`;
+    } else {
+        cadenceBox.style.display = 'none';
+    }
+}
+
+function setupPhase(phase) {
+    clearInterval(timer);
+    currentPhase = phase;
+    const ex = workoutData[currentExIndex];
+    lastSpokenSecond = -1;
+
+    // During the rest between exercises, show the NEXT exercise (picture,
+    // name and notes/weights) so the user can gather what it needs while
+    // resting, instead of the exercise just finished. All other phases
+    // show the current exercise.
+    const nextEx = workoutData[currentExIndex + 1];
+    const showNext = phase === 'REST_EX' && !!nextEx;
+    const displayEx = showNext ? nextEx : ex;
+    const displaySet = showNext ? 1 : currentSetIndex;
+
+    document.getElementById('exercise-title').innerText = displayEx.name;
+    document.getElementById('sets-info').innerText = `Set ${displaySet} of ${displayEx.sets}`;
+
+    const notesBox = document.getElementById('notes-box');
+    const notesText = document.getElementById('notes-text');
+    if (displayEx.notes && displayEx.notes.trim() !== '') {
+        notesText.innerText = displayEx.notes;
+        notesBox.style.display = 'flex';
+    } else {
+        notesBox.style.display = 'none';
+    }
+
+    const imgElem = document.getElementById('exercise-img');
+    const placeholder = document.getElementById('image-placeholder');
+    if (displayEx.image_url) {
+        imgElem.src = displayEx.image_url.startsWith('http')
+            ? displayEx.image_url : 'https://jebbm.github.io/RandomWeb/' + displayEx.image_url;
+        imgElem.style.display = 'block';
+        placeholder.style.display = 'none';
+    } else {
+        imgElem.style.display = 'none';
+        placeholder.style.display = 'block';
+        placeholder.innerText = displayEx.name;
+    }
+
+    const badge = document.getElementById('phase-badge');
+    const subDisplay = document.getElementById('sub-display');
+
+    if (phase === 'PREP') {
+        badge.innerText = "GET READY";
+        badge.style.background = "var(--accent-prep)";
+        secondsLeft = ex.prep_time;
+        subDisplay.innerText = "seconds until work";
+        speak(`Get ready for ${ex.name}`);
+        updateNextPreview(`Up Next: Set ${currentSetIndex} of ${ex.name}`);
+    } else if (phase === 'WORK') {
+        badge.innerText = "WORK";
+        badge.style.background = "var(--accent-work)";
+        if (ex.type === 'time') {
+            secondsLeft = ex.target;
+            subDisplay.innerText = "seconds remaining";
+            speak(`Begin ${ex.name}`);
+        } else {
+            currentRep = 1;
+            cadenceTimerCount = 0;
+            subDisplay.innerText = `Target: ${ex.target} Reps`;
+            speak(`Set ${currentSetIndex}. Begin. 1`);
+        }
+        updateNextPreview(currentSetIndex < ex.sets ? "Next: Rest Between Sets" : "Next: Exercise Rest / Move On");
+    } else if (phase === 'REST_SET') {
+        badge.innerText = "REST";
+        badge.style.background = "var(--accent-rest)";
+        secondsLeft = ex.rest_between_sets;
+        subDisplay.innerText = "seconds rest";
+        speak(`Rest for ${Math.round(secondsLeft)} seconds`);
+        updateNextPreview(`Up Next: Set ${currentSetIndex + 1} of ${ex.name}`);
+    } else if (phase === 'REST_EX') {
+        badge.innerText = "REST & TRANSITION";
+        badge.style.background = "var(--accent-finish)";
+        secondsLeft = ex.rest_after_exercise;
+        subDisplay.innerText = "seconds rest before next exercise";
+        speak(`Rest. Next is ${nextEx ? nextEx.name : 'Finish'}`);
+        updateNextPreview(nextEx ? `Up Next: ${nextEx.name}` : "Up Next: Workout Complete");
+    }
+
+    updateCadenceUI();
+    updateOverallProgress();
+    updateTimeRemainingDisplay();
+    renderDisplay();
+    runTimerLogic();
+}
+
+function renderDisplay() {
+    const mainDisplay = document.getElementById('main-display');
+    const ex = workoutData[currentExIndex];
+
+    if (currentPhase === 'WORK' && ex.type === 'reps') {
+        mainDisplay.innerText = `${currentRep} / ${ex.target}`;
+    } else {
+        const totalSecs = Math.ceil(secondsLeft);
+        const mins = Math.floor(totalSecs / 60);
+        const secs = totalSecs % 60;
+        mainDisplay.innerText = `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
+    }
+}
+
+function updateNextPreview(text) {
+    document.getElementById('next-preview').innerText = text;
+}
+
+function calculateRemainingSeconds() {
+    let remaining = 0;
+    const curEx = workoutData[currentExIndex];
+
+    if (curEx) {
+        if (currentPhase === 'PREP') {
+            remaining += secondsLeft;
+            for (let s = currentSetIndex; s <= curEx.sets; s++) {
+                remaining += curEx.type === 'time' ? curEx.target : (curEx.target * curEx.rep_cadence);
+                if (s < curEx.sets) remaining += curEx.rest_between_sets;
+            }
+            remaining += curEx.rest_after_exercise;
+        } else if (currentPhase === 'WORK') {
+            if (curEx.type === 'time') {
+                remaining += secondsLeft;
+            } else {
+                const repsRemaining = (curEx.target - currentRep) + 1;
+                remaining += (repsRemaining * curEx.rep_cadence) - cadenceTimerCount;
+            }
+            if (currentSetIndex < curEx.sets) remaining += curEx.rest_between_sets;
+            for (let s = currentSetIndex + 1; s <= curEx.sets; s++) {
+                remaining += curEx.type === 'time' ? curEx.target : (curEx.target * curEx.rep_cadence);
+                if (s < curEx.sets) remaining += curEx.rest_between_sets;
+            }
+            remaining += curEx.rest_after_exercise;
+        } else if (currentPhase === 'REST_SET') {
+            remaining += secondsLeft;
+            for (let s = currentSetIndex + 1; s <= curEx.sets; s++) {
+                remaining += curEx.type === 'time' ? curEx.target : (curEx.target * curEx.rep_cadence);
+                if (s < curEx.sets) remaining += curEx.rest_between_sets;
+            }
+            remaining += curEx.rest_after_exercise;
+        } else if (currentPhase === 'REST_EX') {
+            remaining += secondsLeft;
+        }
+    }
+
+    for (let i = currentExIndex + 1; i < workoutData.length; i++) {
+        const ex = workoutData[i];
+        remaining += ex.prep_time;
+        for (let s = 1; s <= ex.sets; s++) {
+            remaining += ex.type === 'time' ? ex.target : (ex.target * ex.rep_cadence);
+            if (s < ex.sets) remaining += ex.rest_between_sets;
+        }
+        if (i < workoutData.length - 1) {
+            remaining += ex.rest_after_exercise;
+        }
+    }
+
+    return Math.max(0, remaining);
+}
+
+function updateTimeRemainingDisplay() {
+    const totalRemaining = Math.ceil(calculateRemainingSeconds());
+    const mins = Math.floor(totalRemaining / 60);
+    const secs = totalRemaining % 60;
+    document.getElementById('time-remaining-banner').innerText = 
+        `Est. Time Remaining: ${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
+}
+
+function runTimerLogic() {
+    const ex = workoutData[currentExIndex];
+    const TICK_MS = 100;
+
+    // Wall-clock timing: setInterval is throttled/paused in background tabs
+    // on iOS, so counting fixed 0.1s ticks stalls the timer. Measure real
+    // elapsed time instead, so it catches up correctly on return.
+    // dt is capped at 5s so a long absence jumps at most one phase.
+    lastTickTime = Date.now();
+    timer = setInterval(() => {
+        if (isPaused) { lastTickTime = Date.now(); return; }
+
+        const now = Date.now();
+        let dt = (now - lastTickTime) / 1000;
+        lastTickTime = now;
+        if (!(dt > 0)) dt = TICK_MS / 1000;
+        if (dt > 5) dt = 5;
+
+        updateTimeRemainingDisplay();
+
+        if (currentPhase === 'WORK' && ex.type === 'reps') {
+            const cadence = ex.rep_cadence > 0 ? ex.rep_cadence : 3;
+            cadenceTimerCount += dt;
+
+            if (cadenceTimerCount >= cadence) {
+                cadenceTimerCount -= cadence;
+                if (currentRep < ex.target) {
+                    currentRep++;
+                    renderDisplay();
+                    speak(currentRep.toString());
+                } else {
+                    advanceAfterWorkPhase();
+                }
+            }
+            return;
+        }
+
+        if (secondsLeft > 0) {
+            secondsLeft -= dt;
+            renderDisplay();
+
+            const wholeSec = Math.ceil(secondsLeft);
+            if (wholeSec <= 3 && wholeSec > 0 && wholeSec !== lastSpokenSecond) {
+                lastSpokenSecond = wholeSec;
+                speak(wholeSec.toString());
+            }
+        } else {
+            if (currentPhase === 'PREP') {
+                setupPhase('WORK');
+            } else if (currentPhase === 'WORK') {
+                advanceAfterWorkPhase();
+            } else if (currentPhase === 'REST_SET') {
+                currentSetIndex++;
+                setupPhase('WORK');
+            } else if (currentPhase === 'REST_EX') {
+                currentExIndex++;
+                currentSetIndex = 1;
+                setupPhase('PREP');
+            }
+        }
+    }, TICK_MS);
+}
+
+function advanceAfterWorkPhase() {
+    const ex = workoutData[currentExIndex];
+    if (currentSetIndex < ex.sets) {
+        setupPhase('REST_SET');
+    } else {
+        if (currentExIndex < workoutData.length - 1) {
+            setupPhase('REST_EX');
+        } else {
+            finishWorkout();
+        }
+    }
+}
+
+function nextStep() {
+    stopVoicePlayback();
+    if (currentPhase === 'WORK') {
+        advanceAfterWorkPhase();
+    } else if (currentPhase === 'REST_SET') {
+        currentSetIndex++;
+        setupPhase('WORK');
+    } else if (currentPhase === 'REST_EX') {
+        currentExIndex++;
+        currentSetIndex = 1;
+        setupPhase('PREP');
+    } else if (currentPhase === 'PREP') {
+        setupPhase('WORK');
+    }
+}
+
+function previousStep() {
+    stopVoicePlayback();
+    if (currentPhase === 'REST_SET' || currentPhase === 'WORK') {
+        setupPhase('PREP');
+    } else if (currentExIndex > 0) {
+        currentExIndex--;
+        currentSetIndex = 1;
+        setupPhase('PREP');
+    }
+}
+
+function togglePause() {
+    isPaused = !isPaused;
+    const btn = document.getElementById('pause-btn');
+    if (isPaused) {
+        btn.innerText = "▶ Resume";
+        btn.classList.add('btn-secondary');
+        speak("Paused");
+    } else {
+        btn.innerText = "⏸ Pause";
+        btn.classList.remove('btn-secondary');
+        speak("Resuming");
+    }
+}
+
+function updateOverallProgress() {
+    let totalPhases = 0;
+    let completedPhases = 0;
+
+    workoutData.forEach((ex, idx) => {
+        const totalSets = ex.sets;
+        for (let s = 1; s <= totalSets; s++) {
+            totalPhases++;
+            if (s < totalSets) totalPhases++;
+        }
+        if (idx < workoutData.length - 1) totalPhases++;
+    });
+
+    for (let i = 0; i < currentExIndex; i++) {
+        const ex = workoutData[i];
+        completedPhases += (ex.sets * 2);
+    }
+    completedPhases += (currentSetIndex - 1) * 2;
+    if (currentPhase === 'WORK') completedPhases += 0.5;
+    if (currentPhase === 'REST_SET' || currentPhase === 'REST_EX') completedPhases += 1;
+
+    const percentage = Math.min(100, Math.max(0, (completedPhases / totalPhases) * 100));
+    document.getElementById('overall-progress').style.width = `${percentage}%`;
+}
+
+function finishWorkout() {
+    stopVoicePlayback();
+    clearInterval(timer);
+    clearInterval(workoutTimer);
+    clearInterval(audioKeepAliveTimer);
+    releaseWakeLock();
+
+    let totalSets = 0;
+    workoutData.forEach(ex => totalSets += ex.sets);
+
+    const mins = Math.floor(totalWorkoutSeconds / 60);
+    const secs = totalWorkoutSeconds % 60;
+    document.getElementById('stat-time').innerText = `${mins}m ${secs}s`;
+    document.getElementById('stat-exercises').innerText = workoutData.length;
+    document.getElementById('stat-sets').innerText = totalSets;
+
+    speak("Congratulations! You have completed your workout!");
+    showScreen('summary-screen');
+}
+</script>
+
+<script>
+// ================= KICKR integration (v5) =================
+// Talks to the kickr-control service on baxter-pc. Everything
+// is best-effort: if the bike/service is unreachable the
+// workout runs exactly like v4.
+const KICKR_API = 'http://192.168.0.172:8770';
+let kickrActive = false;      // this workout includes Cycle segments
+let kickrLastKey = '';        // last phase key we acted on
+let kickrReleased = false;    // end-of-workout cleanup done
+let kickrTargetRpm = null;
+
+function kickrIsCycle(ex) { return ex && /^cycle\b/i.test(ex.name || ''); }
+function kickrGradeOf(ex) {
+    const n = (ex && ex.notes) || '';
+    const m = n.match(/grade\s*(\d+(?:\.\d+)?)\s*%/i);
+    if (m) return parseFloat(m[1]);
+    if (/flat/i.test(n)) return 0;
+    return null;
+}
+function kickrRpmOf(ex) {
+    const m = ((ex && ex.notes) || '').match(/(\d+)\s*rpm/i);
+    return m ? parseInt(m[1], 10) : null;
+}
+async function kickrPost(path, body) {
+    try {
+        const r = await fetch(KICKR_API + path, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: body ? JSON.stringify(body) : undefined
+        });
+        return r.ok;
+    } catch (e) { return false; }
+}
+function kickrSetStatus(text, cls) {
+    const s = document.getElementById('k-status');
+    const d = document.getElementById('k-dot');
+    if (s) s.innerText = text;
+    if (d) d.className = 'kickr-dot' + (cls ? ' ' + cls : '');
+}
+async function kickrRelease() {
+    await kickrPost('/api/flat');
+    await kickrPost('/api/stop');
+    await kickrPost('/api/disconnect');
+    kickrSetStatus('KICKR: released', '');
+}
+window.kickrRelease = kickrRelease;
+
+async function kickrPoll() {
+    try {
+        const r = await fetch(KICKR_API + '/api/status');
+        if (!r.ok) throw new Error('bad status');
+        const d = await r.json();
+        document.getElementById('k-power').innerText =
+            d.power_w == null ? '--' : d.power_w;
+        document.getElementById('k-cadence').innerText =
+            d.cadence_rpm == null ? '--' : Math.round(d.cadence_rpm);
+        document.getElementById('k-cadence-target').innerText =
+            kickrTargetRpm ? ('/ ' + kickrTargetRpm) : '';
+        document.getElementById('k-gear').innerText =
+            d.gear ? (d.gear.front + ' x ' + d.gear.rear) : '--';
+        document.getElementById('k-grade').innerText =
+            d.grade_percent == null ? '--' : d.grade_percent.toFixed(1);
+        kickrSetStatus(d.connected ? 'KICKR: connected' : 'KICKR: not connected',
+                       d.connected ? 'live' : '');
+    } catch (e) {
+        kickrSetStatus('KICKR: service unreachable', 'err');
+    }
+}
+
+// Watcher: rides the app's own state, 2x per second.
+setInterval(() => {
+    const panel = document.getElementById('kickr-panel');
+    if (!panel) return;
+    const onWorkout = document.getElementById('workout-screen')
+        .classList.contains('active');
+    const onSummary = document.getElementById('summary-screen')
+        .classList.contains('active');
+    if (!onWorkout && !onSummary) { kickrActive = false; kickrLastKey = ''; return; }
+
+    const hasCycle = (workoutData || []).some(kickrIsCycle);
+    panel.classList.toggle('on', hasCycle);
+    if (!hasCycle) return;
+    kickrActive = true;
+
+    const ex = workoutData[currentExIndex];
+    kickrTargetRpm = kickrIsCycle(ex) ? kickrRpmOf(ex) : null;
+
+    if (onSummary && !kickrReleased) {
+        kickrReleased = true;
+        kickrRelease();
+        return;
+    }
+    if (onWorkout) kickrReleased = false;
+
+    const key = currentExIndex + ':' + currentPhase;
+    if (key !== kickrLastKey) {
+        kickrLastKey = key;
+        if (currentPhase === 'WORK' && kickrIsCycle(ex)) {
+            const g = kickrGradeOf(ex);
+            if (g !== null) {
+                (async () => {
+                    await kickrPost('/api/connect');
+                    await kickrPost('/api/grade', { grade_percent: g });
+                })();
+            }
+        }
+    }
+}, 500);
+
+setInterval(() => { if (kickrActive) kickrPoll(); }, 1000);
+</script>
+</body>
+</html>
